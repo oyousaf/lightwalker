@@ -20,7 +20,7 @@ A dark UK drill instrumental for the waves.
   | 65 | A4 | The hook with a turnaround. |
   | 73 | B3 | The lift. |
   | 81 | B4 | The lift, turning back. |
-  | 89 | Drop | Three bars of near silence, a roll, then everything slams back in. |
+  | 89 | Drop | Three bars of near silence and a roll, cut from the game's stems by `split_combat_stems.py` (`CUT_BARS`), then everything slams back in. |
   | 97 | C3 | The new section again. |
   | 105 | Turn | The hook thinning out, then the turnaround back to A. |
 
@@ -79,7 +79,7 @@ Each stem needs to sound right on its own and with the others. Keep the reverb a
 Export every stem at once:
 1. Route each instrument to its own mixer track, **1–6 in stem order** (Strings, Melody, 808, Drums, Counter, HatRolls). Click each channel's mixer-track number box in the Channel Rack and scroll it.
 2. **File → Export → WAV file**: Full song, **Tail: Leave remainder**, 48 kHz, 24-bit, tick **"Split mixer tracks"**. Save into `SourceArt/Music/CombatTheme/Export/` under any name (e.g. `combat`); FL adds each track's name.
-3. Run `Tools/music/split_combat_stems.py` (with `C:\ComfyUI\.venv\Scripts\python.exe -I`). It matches each file to its stem by track number (or channel name), cuts all six to exactly 112 bars, folds the tails into the loop start, applies one common gain (so the FL balance is kept) and writes `Combat_1_Strings.wav` … `Combat_6_HatRolls.wav`. FL's own files move to `FL_Stems/` (git-ignored).
+3. Run `Tools/music/split_combat_stems.py` (with `C:\ComfyUI\.venv\Scripts\python.exe -I`). It matches each file to its stem by track number (or channel name), cuts all six to exactly 112 bars, takes out the Drop's silent bars 89–92 (108 bars in the game), folds the tails into the loop start, applies one common gain (so the FL balance is kept) and writes `Combat_1_Strings.wav` … `Combat_6_HatRolls.wav`. FL's own files move to `FL_Stems/` (git-ignored).
 4. Run `Tools/import_audio.py`.
 
 **Stings** (one-shots, no loop, let the tails ring out):

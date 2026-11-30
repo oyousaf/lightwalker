@@ -8,7 +8,8 @@ FL names each file after its mixer track, e.g. "combat_Collected Thoughts.wav" o
 (STEM_NAMES below). Any other WAV there (a Master track, a full mixdown) is left out of the stems.
 
 Every stem is cut to exactly the song's 112 bars (from the tempo in compose_combat_theme.py), and anything after the
-last bar (reverb and delay tails) is mixed back into the start, so each loops seamlessly and all six stay in sync. One
+last bar (reverb and delay tails) is mixed back into the start, so each loops seamlessly and all six stay in sync.
+Then the Drop's silent bars (CUT_BARS) come out of all six, leaving a 108-bar loop. One
 gain is applied to all six, so the mix balance from FL is kept: the full mix is matched to the loudness the game was
 balanced around, with its peak at least 1 dB under full scale.
 
@@ -43,6 +44,10 @@ STEM_NAMES = {
     5: ["counter", "synpluc", "organic"],
     6: ["hatroll", "hat roll"],
 }
+# Bars taken out of every stem (1-based, inclusive): the Drop's three bars of near silence and its lone roll, which in
+# the early waves (strings and melody only) left about 7 s of nothing. The loop goes from bar 88 straight into the slam.
+CUT_BARS = (89, 92)
+CROSSFADE_SECONDS = 0.04
 TARGET_RMS_DB = -19.0  # the full mix's loudness the game was balanced around (the placeholders' sum)
 CEILING_DB = -1.0
 GAME_FILES = set(STEMS) | {"Sting_GameOver", "Sting_WaveCleared"}
@@ -59,6 +64,16 @@ def stem_of(name):
         if any(word in lower for word in words):
             return number
     return None
+
+
+def cut_bars(loop, rate):
+    """Removes CUT_BARS from a full-length loop, joining the two sides with a short equal-power crossfade."""
+    bar = 4 * 60 / combat.BPM
+    start, end = int(round((CUT_BARS[0] - 1) * bar * rate)), int(round(CUT_BARS[1] * bar * rate))
+    fade = int(CROSSFADE_SECONDS * rate)
+    t = np.linspace(0, np.pi / 2, fade)[:, None]
+    joined = loop[start:start + fade] * np.cos(t) + loop[end:end + fade] * np.sin(t)
+    return np.concatenate([loop[:start], joined, loop[end + fade:]])
 
 
 def main():
@@ -92,6 +107,7 @@ def main():
         loop = audio[:end].copy()
         tail = audio[end:][:end]
         loop[: len(tail)] += tail  # the tails ring on into the next time round
+        loop = cut_bars(loop, rate)
         loops.append(loop)
         print(f"  {STEMS[number - 1]:<18} <- {os.path.basename(found[number])} (tail {len(tail) / rate:.2f} s, RMS {db(np.sqrt(np.mean(loop ** 2))):.1f} dB)")
 
@@ -102,7 +118,7 @@ def main():
     gain = 10 ** (gain_db / 20)
     for name, loop in zip(STEMS, loops):
         write(os.path.join(EXPORT_DIR, name + ".wav"), loop * gain, rate)
-    print(f"Wrote six {song_seconds:.3f} s stems, gain {gain_db:+.1f} dB: mix RMS "
+    print(f"Wrote six {len(loops[0]) / rate:.3f} s stems, gain {gain_db:+.1f} dB: mix RMS "
           f"{db(np.sqrt(np.mean(mix ** 2))) + gain_db:.1f} dB, peak {db(np.abs(mix).max()) + gain_db:.1f} dB")
 
     os.makedirs(KEEP_DIR, exist_ok=True)
@@ -111,4 +127,5 @@ def main():
     print(f"Moved FL's files to {KEEP_DIR}")
 
 
-main()
+if __name__ == "__main__":
+    main()
